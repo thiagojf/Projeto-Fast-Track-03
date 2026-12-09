@@ -14,9 +14,9 @@ USE CATALOG dados_climaticos;
 -- silver: tabelas Delta limpas, tipadas, desninhadas
 -- gold: modelagem dimensional (fato/dimensão)
 CREATE SCHEMA IF NOT EXISTS raw_files;
-CREATE SCHEMA IF NOT EXISTS bronze;
-CREATE SCHEMA IF NOT EXISTS silver;
-CREATE SCHEMA IF NOT EXISTS gold;
+CREATE SCHEMA IF NOT EXISTS bruto;
+CREATE SCHEMA IF NOT EXISTS curado;
+CREATE SCHEMA IF NOT EXISTS consumo;
 
 -- 4. Definir contexto de trabalho para o schema raw_files
 USE SCHEMA raw_files;
@@ -27,7 +27,7 @@ CREATE VOLUME IF NOT EXISTS raw_files.ibge;
 CREATE VOLUME IF NOT EXISTS raw_files.meteo;
 
 -- 6. Mover contexto para o schema bronze (trabalho padrão)
-USE SCHEMA bronze;
+USE SCHEMA bruto;
 
 -- 7. (Opcional) Criar tabelas inicializadas como placeholder
 -- As tabelas reais serão criadas durante a ingestão (Fases 2-3)
@@ -38,8 +38,8 @@ USE SCHEMA bronze;
 -- =================================================
 SELECT '📁 Estrutura Unity Catalog:' AS status;
 SELECT 'Catálogo: dados_climaticos' AS catalogo;
-SELECT 'Schemas: raw_files, bronze, silver, gold' AS schemas;
+SELECT 'Schemas: raw_files, bruto, curado, consumo' AS schemas;
 SELECT 'Volumes raw_files: ibge, meteo' AS volumes;
-SELECT 'Tabelas Bronze: ibge, meteo (serão criadas)' AS tabelas_bronze;
-SELECT 'Tabelas Silver: ibge, meteo (serão criadas)' AS tabelas_silver;
-SELECT 'Tabelas Gold: dimensional modeling (serão criadas)' AS tabelas_gold;
+SELECT 'Tabelas Bruto: ibge, meteo (serão criadas)' AS tabelas_bronze;
+SELECT 'Tabelas Curado: ibge, meteo (serão criadas)' AS tabelas_silver;
+SELECT 'Tabelas Consumo: dimensional modeling (serão criadas)' AS tabelas_gold;
