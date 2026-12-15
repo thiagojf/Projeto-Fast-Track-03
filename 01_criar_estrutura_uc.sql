@@ -25,6 +25,7 @@ USE SCHEMA raw_files;
 -- Estes volumes mapearão para diretórios no sistema de arquivos do Databricks
 CREATE VOLUME IF NOT EXISTS raw_files.ibge;
 CREATE VOLUME IF NOT EXISTS raw_files.meteo;
+CREATE VOLUME IF NOT EXISTS raw_files.radar_meteorologico;
 
 -- 6. Mover contexto para o schema bronze (trabalho padrão)
 USE SCHEMA bruto;
