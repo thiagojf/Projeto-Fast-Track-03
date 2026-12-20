@@ -26,6 +26,7 @@ USE SCHEMA raw_files;
 CREATE VOLUME IF NOT EXISTS raw_files.ibge;
 CREATE VOLUME IF NOT EXISTS raw_files.meteo;
 CREATE VOLUME IF NOT EXISTS raw_files.radar_meteorologico;
+CREATE VOLUME IF NOT EXISTS raw_files.radar_meteorologico_cidades;
 
 -- 6. Mover contexto para o schema bronze (trabalho padrão)
 USE SCHEMA bruto;
