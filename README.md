@@ -409,6 +409,7 @@ Databricks_REST_API
 │
 ├── dados_climaticos/
 │   ├── raw_pouso/
+│   │   ├── nb_ORQUESTRADOR_PADRAO_pouso.ipynb
 │   │   ├── api_ibge/objetos/
 │   │   │   └── nb_ingestao_municipios_ibge_pouso.ipynb
 │   │   ├── api_open-meteo/objetos/
@@ -418,6 +419,7 @@ Databricks_REST_API
 │   │       └── nb_alertas_radar_meteorologico_pouso.ipynb
 │   │
 │   ├── bruto/
+│   │   ├── nb_ORQUESTRADOR_PADRAO_bruto.ipynb
 │   │   ├── api_ibge/objetos/
 │   │   │   └── nb_municipios_ibge_json_bruto.ipynb
 │   │   ├── api_open-meteo/objetos/
@@ -427,6 +429,7 @@ Databricks_REST_API
 │   │       └── nb_alertas_radar_meteorologico_bruto.ipynb
 │   │
 │   ├── curado/
+│   │   ├── nb_ORQUESTRADOR_PADRAO_curado.ipynb
 │   │   ├── api_ibge/objetos/
 │   │   │   └── nb_municipios_ibge_curado.ipynb
 │   │   ├── api_open-meteo/objetos/
@@ -434,14 +437,16 @@ Databricks_REST_API
 │   │   └── api_rada_rmeteorologico/objetos/
 │   │       └── nb_dados_climaticos_radar_meteorologico_curado.ipynb
 │   │
-│   └── consumo/objetos/
-│       ├── nb_br_municipios_ibge_consumo.ipynb
-│       ├── nb_dados_clima_municipio_consumo.ipynb
-│       ├── nd_calendario_consumo.ipynb
-│       ├── nb_temperatura_media_estado_consumo.ipynb
-│       ├── nb_chuva_acumulada_município_consumo.ipynb
-│       ├── nb_comparacao_cidades_dia_consumo.ipynb
-│       └── nb_resumo_regiao_consumo.ipynb
+│   └── consumo/
+│       ├── nb_ORQUESTRADOR_PADRAO_consumo.ipynb
+│       └── objetos/
+│           ├── nb_br_municipios_ibge_consumo.ipynb
+│           ├── nb_dados_clima_municipio_consumo.ipynb
+│           ├── nd_calendario_consumo.ipynb
+│           ├── nb_temperatura_media_estado_consumo.ipynb
+│           ├── nb_chuva_acumulada_município_consumo.ipynb
+│           ├── nb_comparacao_cidades_dia_consumo.ipynb
+│           └── nb_resumo_regiao_consumo.ipynb
 │
 └── README.md
 ```
@@ -449,6 +454,8 @@ Databricks_REST_API
 ---
 
 ## Ordem de Execução dos Notebooks
+
+Cada camada possui um notebook orquestrador (`nb_ORQUESTRADOR_PADRAO_<camada>`) que executa os notebooks da camada em sequência, na ordem abaixo, via `dbutils.notebook.run`. A ordem também vale para execução manual dos notebooks.
 
 ### Pouso
 
