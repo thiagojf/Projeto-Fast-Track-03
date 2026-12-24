@@ -438,16 +438,24 @@ Databricks_REST_API
 │   │   └── api_rada_rmeteorologico/objetos/
 │   │       └── nb_dados_climaticos_radar_meteorologico_curado.ipynb
 │   │
-│   └── consumo/
-│       ├── nb_ORQUESTRADOR_PADRAO_consumo.ipynb
-│       └── objetos/
-│           ├── nb_br_municipios_ibge_consumo.ipynb
-│           ├── nb_dados_clima_municipio_consumo.ipynb
-│           ├── nd_calendario_consumo.ipynb
-│           ├── nb_temperatura_media_estado_consumo.ipynb
-│           ├── nb_chuva_acumulada_município_consumo.ipynb
-│           ├── nb_comparacao_cidades_dia_consumo.ipynb
-│           └── nb_resumo_regiao_consumo.ipynb
+│   ├── consumo/
+│   │   ├── nb_ORQUESTRADOR_PADRAO_consumo.ipynb
+│   │   └── objetos/
+│   │       ├── nb_br_municipios_ibge_consumo.ipynb
+│   │       ├── nb_dados_clima_municipio_consumo.ipynb
+│   │       ├── nd_calendario_consumo.ipynb
+│   │       ├── nb_temperatura_media_estado_consumo.ipynb
+│   │       ├── nb_chuva_acumulada_município_consumo.ipynb
+│   │       ├── nb_comparacao_cidades_dia_consumo.ipynb
+│   │       └── nb_resumo_regiao_consumo.ipynb
+│   │
+│   ├── governanca/
+│   │   ├── 02_governanca_delta.ipynb
+│   │   ├── nb_governanca_comments_uc.ipynb
+│   │   └── nb_governanca_optimize_zorder.ipynb
+│   │
+│   └── job/
+│       └── Job_Projeto_Fast_Track_T3.py
 │
 └── README.md
 ```
@@ -487,6 +495,77 @@ Cada camada possui um notebook orquestrador (`nb_ORQUESTRADOR_PADRAO_<camada>`) 
 5. `nb_chuva_acumulada_município_consumo` (pergunta 2)
 6. `nb_comparacao_cidades_dia_consumo` (pergunta 3)
 7. `nb_resumo_regiao_consumo` (pergunta 4)
+
+### Governança (5ª task do Workflow)
+
+8. `nb_governanca_optimize_zorder` — executa `OPTIMIZE` + `ZORDER BY` nas tabelas Delta após a conclusão da camada Consumo (task `Governanca_OPTIMIZE_e_ZORDER_BY`, com `Depends on: Carga_Consumo`).
+
+---
+
+## Orquestração — Workflow (Job)
+
+O pipeline completo é orquestrado por um Job do Databricks Workflows com **5 tasks encadeadas** (cada task depende da anterior):
+
+```text
+Carga_Pouso → Carga_Bruto → Carga_Curado → Carga_Consumo → Governanca_OPTIMIZE_e_ZORDER_BY
+```
+
+| Task | Notebook executado | Depende de |
+|---|---|---|
+| `Carga_Pouso` | `raw_pouso/nb_ORQUESTRADOR_PADRAO_pouso` | — |
+| `Carga_Bruto` | `bruto/nb_ORQUESTRADOR_PADRAO_bruto` | `Carga_Pouso` |
+| `Carga_Curado` | `curado/nb_ORQUESTRADOR_PADRAO_curado` | `Carga_Bruto` |
+| `Carga_Consumo` | `consumo/nb_ORQUESTRADOR_PADRAO_consumo` | `Carga_Curado` |
+| `Governanca_OPTIMIZE_e_ZORDER_BY` | `governanca/nb_governanca_optimize_zorder` | `Carga_Consumo` |
+
+Configuração do Job:
+
+* **Nome:** `Job Projeto-Fast-Track-T3`
+* **Definição (Databricks SDK):** `dados_climaticos/job/Job_Projeto_Fast_Track_T3.py`
+* **Agendamento:** diário às 12:30 (timezone `America/Sao_Paulo`), trigger `UNPAUSED`
+* **Fila:** habilitada (`queue.enabled = true`)
+* **Performance target:** `PERFORMANCE_OPTIMIZED`
+
+As tasks chamam os notebooks orquestradores de cada camada, que executam os notebooks de objetos em sequência via `dbutils.notebook.run`.
+
+---
+
+## Governança (Unity Catalog e Delta Lake)
+
+### Comentários de tabelas e colunas (Unity Catalog)
+
+* **14 tabelas** comentadas (4 Bruto + 3 Curado + 7 Consumo), totalizando **142 colunas** com comentários de negócio no Unity Catalog.
+* Os comandos `COMMENT ON TABLE ... IS '...'` e `COMMENT ON TABLE ... COLUMN (col IS '...', ...)` ficam **ao final de cada notebook de origem** — assim o comentário é gravado/atualizado junto com a tabela a cada execução do pipeline (inclusive nas tabelas do Consumo, recriadas com `CREATE OR REPLACE TABLE`).
+* A camada Pouso (`raw_files`) é composta por Volumes com JSON cru, sem tabelas/colunas Delta — não recebe comentários.
+* `dados_climaticos/governanca/nb_governanca_comments_uc.ipynb` é a versão centralizada de referência dos textos (não faz parte do Workflow, pois os comentários já estão embutidos nos notebooks de origem).
+* A sintaxe `COMMENT ON TABLE ... COLUMN (...)` requer Databricks Runtime 16.4+ / Databricks SQL; em runtime anterior, usar `ALTER TABLE ... ALTER COLUMN ... COMMENT '...'` por coluna.
+
+### OPTIMIZE + ZORDER BY
+
+* Executado pela 5ª task `Governanca_OPTIMIZE_e_ZORDER_BY` (`dados_climaticos/governanca/nb_governanca_optimize_zorder.ipynb`), sempre após a camada Consumo.
+* **10 tabelas** recebem `OPTIMIZE` (8 com `ZORDER BY`): Curado Meteo `(codigo_ibge, data)`, Curado IBGE `(codigo_ibge, sigla_estado)`, Curado Alertas `(codigo_ibge, evento)`, Consumo `clima_municipio_dia` `(codigo_ibge, data)`, Consumo `br_municipios_ibge` `(codigo_ibge, sigla_estado)`, Consumo `calendrario` `(data)`, Bruto Meteo `(ibge)` e Bruto Radar lat/long `(ibge)`; Bruto IBGE e Bruto Alertas recebem apenas `OPTIMIZE`.
+* As 4 tabelas analíticas (7 a 33 linhas) não recebem comando de manutenção.
+* O notebook registra evidência **antes/depois** via `DESCRIBE DETAIL` (`numFiles`, `sizeInBytes`) e as métricas retornadas por cada `OPTIMIZE`. No volume atual do projeto o efeito prático é pequeno (tabelas pequenas/recém-criadas); o recurso está implementado e demonstrado.
+* Como `consumo.*` é recriada via `CREATE OR REPLACE TABLE` a cada execução, o `OPTIMIZE`/`ZORDER` é reaplicado após o Consumo em todo run do Workflow.
+
+### Time Travel e histórico de versões
+
+* `dados_climaticos/governanca/02_governanca_delta.ipynb` é um **runbook manual** (não faz parte do Workflow): `DESCRIBE HISTORY`, consultas `VERSION AS OF` e `TIMESTAMP AS OF`, comparação versão 0 x atual, prova de idempotência com `EXCEPT` nas colunas de negócio e `SHOW TBLPROPERTIES`.
+* O `RESTORE` está documentado e comentado — é uma ação manual de contingência para restaurar uma tabela quando necessário, nunca automática no pipeline.
+* Retenção padrão do Delta: log de transações por 30 dias e arquivos de dados para Time Travel por 7 dias; o projeto não executa `VACUUM`.
+
+---
+
+## Dashboard (AI/BI)
+
+O dashboard **Dados Climáticos** (Databricks SQL / AI/BI) consome as tabelas da camada `consumo` e apresenta as 4 perguntas de negócio:
+
+* **Top 10 chuva acumulada por município** — `consumo.top10_chuva_acumulada_municipio`
+* **Ranking de temperatura por estado** — `consumo.temperatura_media_estado`
+* **Resumo por região** — `consumo.clima_resumo_regiao` (compara cada região com o total `Brasil` usando a coluna `nivel`)
+* **Comparação entre cidades, dia a dia** — `consumo.comparacao_municipios_periodo`
+
+O dashboard reflete a foto do último run do Job (previsão dos próximos 7 dias a partir da última carga). Para atualizar, basta executar o Job e atualizar o dashboard.
 
 ---
 
