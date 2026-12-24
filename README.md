@@ -269,6 +269,7 @@ Tabela: `consumo.clima_resumo_regiao`
 Indicadores:
 
 * `ROLLUP` por região e estado — 27 estados + 5 regiões + 1 total (33 linhas)
+* Coluna `nivel` (`Estado`, `Região` ou `Total geral`) e substituição dos `NULL` do `ROLLUP` por rótulos (`regiao_brasil = Brasil`, `sigla_estado = Todas`) para consumo direto no dashboard
 * Temperatura média, máxima e mínima
 * Chuva total (`SUM(chuva_mm)`)
 * Quantidade de municípios e quantidade de municípios com chuva (`chuva_mm > 0`)
@@ -594,8 +595,9 @@ Os principais desafios enfrentados durante o desenvolvimento foram:
 
 | Coluna | Tipo | Descrição |
 |---|---|---|
-| regiao_brasil | STRING | Região do Brasil (NULL nas linhas de estado) |
-| sigla_estado | STRING | Sigla da UF (NULL nas linhas de região e total) |
+| regiao_brasil | STRING | Região do Brasil (`Brasil` na linha de total geral) |
+| sigla_estado | STRING | Sigla da UF (`Todas` nas linhas de região e total geral) |
+| nivel | STRING | Nível de agregação da linha: `Estado`, `Região` ou `Total geral` |
 | temp_media | DOUBLE | Temperatura média (°C) |
 | temp_maxima | DOUBLE | Maior temperatura máxima (°C) |
 | temp_minima | DOUBLE | Menor temperatura mínima (°C) |
